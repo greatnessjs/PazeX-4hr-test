@@ -1,0 +1,13 @@
+**/node_modules/
+**/.env
+**/.dart_tool/
+**/build/
+**/.flutter-plugins*
+**/android/local.properties
+**/ios/Flutter/Generated.xcconfig
+**/ios/Flutter/flutter_export_environment.sh
+**/ios/Pods/
+**/.idea/
+**/*.iml
+**/.DS_Store
+results/

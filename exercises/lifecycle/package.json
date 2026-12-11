@@ -1,0 +1,11 @@
+{
+  "name": "dispatch-lifecycle-exercise",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "start": "node --no-warnings scripts/dev.cjs",
+    "test": "node --no-warnings --test --test-concurrency=1 test/*.test.cjs",
+    "reproduce": "node --no-warnings scripts/reproduce.cjs"
+  },
+  "engines": { "node": ">=22.13" }
+}
