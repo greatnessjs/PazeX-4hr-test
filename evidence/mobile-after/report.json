@@ -1,0 +1,148 @@
+{
+  "frames": {
+    "count": 9468,
+    "buildMs": {
+      "n": 9468,
+      "p50": 0.781,
+      "p90": 1.298,
+      "p95": 1.575,
+      "p99": 2.617,
+      "max": 48.064,
+      "over8_33": 10,
+      "over11_11": 6,
+      "over16_67": 4,
+      "over33_33": 1
+    },
+    "rasterMs": {
+      "n": 9468,
+      "p50": 16.372,
+      "p90": 17.171,
+      "p95": 17.754,
+      "p99": 24.946,
+      "max": 80.78,
+      "over8_33": 9403,
+      "over11_11": 9379,
+      "over16_67": 2697,
+      "over33_33": 29
+    },
+    "totalSpanMs": {
+      "n": 9468,
+      "p50": 19.553,
+      "p90": 20.751,
+      "p95": 23.123,
+      "p99": 40.865,
+      "max": 126.635,
+      "over8_33": 9424,
+      "over11_11": 9422,
+      "over16_67": 9419,
+      "over33_33": 195
+    }
+  },
+  "perVisit": [
+    {
+      "visit": 1,
+      "frames": 959,
+      "uiP95Ms": 1.308,
+      "rasterP95Ms": 17.638,
+      "over16_67Ms": 283,
+      "routeParses": 0,
+      "retainedMarkerImages": 1,
+      "feedSubscriptions": 0
+    },
+    {
+      "visit": 2,
+      "frames": 957,
+      "uiP95Ms": 1.433,
+      "rasterP95Ms": 17.372,
+      "over16_67Ms": 272,
+      "routeParses": 0,
+      "retainedMarkerImages": 1,
+      "feedSubscriptions": 0
+    },
+    {
+      "visit": 3,
+      "frames": 954,
+      "uiP95Ms": 1.372,
+      "rasterP95Ms": 17.28,
+      "over16_67Ms": 255,
+      "routeParses": 0,
+      "retainedMarkerImages": 1,
+      "feedSubscriptions": 0
+    },
+    {
+      "visit": 4,
+      "frames": 948,
+      "uiP95Ms": 1.655,
+      "rasterP95Ms": 17.594,
+      "over16_67Ms": 263,
+      "routeParses": 0,
+      "retainedMarkerImages": 1,
+      "feedSubscriptions": 0
+    },
+    {
+      "visit": 5,
+      "frames": 940,
+      "uiP95Ms": 1.524,
+      "rasterP95Ms": 18.339,
+      "over16_67Ms": 276,
+      "routeParses": 0,
+      "retainedMarkerImages": 1,
+      "feedSubscriptions": 0
+    },
+    {
+      "visit": 6,
+      "frames": 925,
+      "uiP95Ms": 2.307,
+      "rasterP95Ms": 20.712,
+      "over16_67Ms": 331,
+      "routeParses": 0,
+      "retainedMarkerImages": 1,
+      "feedSubscriptions": 0
+    },
+    {
+      "visit": 7,
+      "frames": 956,
+      "uiP95Ms": 1.432,
+      "rasterP95Ms": 17.637,
+      "over16_67Ms": 280,
+      "routeParses": 0,
+      "retainedMarkerImages": 1,
+      "feedSubscriptions": 0
+    },
+    {
+      "visit": 8,
+      "frames": 927,
+      "uiP95Ms": 1.829,
+      "rasterP95Ms": 18.922,
+      "over16_67Ms": 262,
+      "routeParses": 0,
+      "retainedMarkerImages": 1,
+      "feedSubscriptions": 0
+    },
+    {
+      "visit": 9,
+      "frames": 955,
+      "uiP95Ms": 1.552,
+      "rasterP95Ms": 17.32,
+      "over16_67Ms": 253,
+      "routeParses": 0,
+      "retainedMarkerImages": 1,
+      "feedSubscriptions": 0
+    },
+    {
+      "visit": 10,
+      "frames": 947,
+      "uiP95Ms": 1.53,
+      "rasterP95Ms": 17.382,
+      "over16_67Ms": 251,
+      "routeParses": 0,
+      "retainedMarkerImages": 1,
+      "feedSubscriptions": 0
+    }
+  ],
+  "afterSettle": {
+    "feedSubscriptions": 0,
+    "retainedMarkerImages": 1,
+    "feedTicksWhileIdle5s": 0
+  }
+}

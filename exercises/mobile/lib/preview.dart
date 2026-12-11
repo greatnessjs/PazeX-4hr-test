@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'dart:async';
 import 'dart:math';
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
@@ -17,6 +17,7 @@ class _DeliveryPreviewState extends State<DeliveryPreview>
     with SingleTickerProviderStateMixin {
   final feed = RouteFeed.instance;
   late final AnimationController pulse;
+  StreamSubscription<int>? updates;
   ui.Image? marker;
   int sequence = 0;
   bool ready = false;
@@ -31,21 +32,23 @@ class _DeliveryPreviewState extends State<DeliveryPreview>
     )..repeat();
     feed.load().then((_) {
       if (mounted) setState(() => ready = true);
-    });
+    }, onError: (Object error) => debugPrint('route load failed: $error'));
+    feed.marker().then((image) {
+      if (mounted) setState(() => marker = image);
+    }, onError: (Object error) => debugPrint('marker decode failed: $error'));
     feed.subscriptions++;
-    feed.updates.stream.listen((value) async {
-      final image = await feed.marker(value);
-      if (mounted) {
-        setState(() {
-          marker = image;
-          sequence = value;
-        });
-      }
+    updates = feed.updates.stream.listen((value) {
+      // Ignore updates after dispose and any update older than the one shown.
+      if (!mounted || value <= sequence) return;
+      setState(() => sequence = value);
     });
   }
 
   @override
   void dispose() {
+    updates?.cancel();
+    updates = null;
+    feed.subscriptions--;
     pulse.dispose();
     super.dispose();
   }
@@ -83,134 +86,127 @@ class _DeliveryPreviewState extends State<DeliveryPreview>
     ),
     body: !ready
         ? const Center(child: CircularProgressIndicator())
-        : AnimatedBuilder(
-            animation: pulse,
-            builder: (context, _) {
-              FrameLedger.instance.routeParses++;
-              final route =
-                  (jsonDecode(feed.routeJson) as Map<String, dynamic>);
-              final points = (route['points'] as List)
-                  .map(
-                    (p) => Offset(
-                      (p[0] as num).toDouble(),
-                      (p[1] as num).toDouble(),
-                    ),
-                  )
-                  .toList();
-              return Column(
-                children: [
-                  Expanded(
-                    child: ClipRect(
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          Transform.scale(
-                            scale: zoom,
-                            child: const NativeMap(),
-                          ),
-                          Transform.scale(
-                            scale: zoom,
-                            child: Opacity(
-                              opacity: .92,
-                              child: CustomPaint(
-                                painter: RoutePainter(
-                                  points,
-                                  marker,
-                                  feed.progress(sequence),
-                                  pulse.value,
+        : Column(
+            children: [
+              Expanded(
+                child: ClipRect(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Transform.scale(scale: zoom, child: const NativeMap()),
+                      Transform.scale(
+                        scale: zoom,
+                        child: Opacity(
+                          opacity: .92,
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              // The route only changes with layout, so it is
+                              // painted once and kept in its own layer.
+                              RepaintBoundary(
+                                child: CustomPaint(
+                                  painter: RoutePainter(feed.points),
                                 ),
                               ),
-                            ),
-                          ),
-                          Positioned(
-                            top: 18,
-                            left: 16,
-                            right: 16,
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(18),
-                              child: BackdropFilter(
-                                filter: ui.ImageFilter.blur(
-                                  sigmaX: 18,
-                                  sigmaY: 18,
-                                ),
-                                child: Container(
-                                  padding: const EdgeInsets.all(18),
-                                  color: Colors.white.withValues(alpha: .7),
-                                  child: Row(
-                                    children: [
-                                      Transform.rotate(
-                                        angle: pulse.value * 2 * pi,
-                                        child: const Icon(
-                                          Icons.sync,
-                                          color: Color(0xff195d55),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 14),
-                                      Expanded(
-                                        child: Text(
-                                          'Courier approaching\n${feed.eta(sequence).toStringAsFixed(0)} minutes • live',
-                                          style: const TextStyle(fontSize: 18),
-                                        ),
-                                      ),
-                                    ],
+                              // The pulse and courier repaint on every
+                              // animation tick without rebuilding widgets.
+                              RepaintBoundary(
+                                child: CustomPaint(
+                                  painter: CourierPainter(
+                                    feed.points,
+                                    marker,
+                                    feed.progress(sequence),
+                                    pulse,
                                   ),
                                 ),
                               ),
-                            ),
+                            ],
                           ),
-                          Positioned(
-                            right: 16,
-                            bottom: 16,
-                            child: Column(
-                              children: [
-                                FloatingActionButton.small(
-                                  heroTag: 'plus',
-                                  onPressed: () => setState(
-                                    () => zoom = min(1.8, zoom + .2),
-                                  ),
-                                  child: const Icon(Icons.add),
-                                ),
-                                const SizedBox(height: 8),
-                                FloatingActionButton.small(
-                                  heroTag: 'minus',
-                                  onPressed: () =>
-                                      setState(() => zoom = max(1, zoom - .2)),
-                                  child: const Icon(Icons.remove),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.local_shipping_outlined),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text('Parcel #101\nPosition update $sequence'),
-                        ),
-                        FilledButton(
-                          onPressed: () => showModalBottomSheet<void>(
-                            context: context,
-                            builder: (_) => const Padding(
-                              padding: EdgeInsets.all(32),
-                              child: Text(
-                                'Demo courier • collection confirmed\nNo network services are used.',
+                      Positioned(
+                        top: 18,
+                        left: 16,
+                        right: 16,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(18),
+                          child: BackdropFilter(
+                            filter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                            child: Container(
+                              padding: const EdgeInsets.all(18),
+                              color: Colors.white.withValues(alpha: .7),
+                              child: Row(
+                                children: [
+                                  RotationTransition(
+                                    turns: pulse,
+                                    child: const Icon(
+                                      Icons.sync,
+                                      color: Color(0xff195d55),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Text(
+                                      'Courier approaching\n${feed.eta(sequence).toStringAsFixed(0)} minutes • live',
+                                      style: const TextStyle(fontSize: 18),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
-                          child: const Text('Details'),
                         ),
-                      ],
-                    ),
+                      ),
+                      Positioned(
+                        right: 16,
+                        bottom: 16,
+                        child: Column(
+                          children: [
+                            FloatingActionButton.small(
+                              heroTag: 'plus',
+                              onPressed: () =>
+                                  setState(() => zoom = min(1.8, zoom + .2)),
+                              child: const Icon(Icons.add),
+                            ),
+                            const SizedBox(height: 8),
+                            FloatingActionButton.small(
+                              heroTag: 'minus',
+                              onPressed: () =>
+                                  setState(() => zoom = max(1, zoom - .2)),
+                              child: const Icon(Icons.remove),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              );
-            },
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: Row(
+                  children: [
+                    const Icon(Icons.local_shipping_outlined),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text('Parcel #101\nPosition update $sequence'),
+                    ),
+                    FilledButton(
+                      onPressed: () => showModalBottomSheet<void>(
+                        context: context,
+                        builder: (_) => const Padding(
+                          padding: EdgeInsets.all(32),
+                          child: Text(
+                            'Demo courier • collection confirmed\nNo network services are used.',
+                          ),
+                        ),
+                      ),
+                      child: const Text('Details'),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
   );
 }
@@ -234,24 +230,22 @@ class NativeMap extends StatelessWidget {
   }
 }
 
+Offset _project(Offset point, Size size) =>
+    Offset(point.dx * size.width, point.dy * size.height);
+
+/// The full route line (white casing under the green line).
 class RoutePainter extends CustomPainter {
-  RoutePainter(this.points, this.marker, this.progress, this.pulse);
+  RoutePainter(this.points);
   final List<Offset> points;
-  final ui.Image? marker;
-  final double progress;
-  final double pulse;
   @override
   void paint(Canvas canvas, Size size) {
     if (points.isEmpty) return;
-    Offset project(Offset point) =>
-        Offset(point.dx * size.width, point.dy * size.height);
-    final path = Path()
-      ..moveTo(project(points.first).dx, project(points.first).dy);
+    final first = _project(points.first, size);
+    final path = Path()..moveTo(first.dx, first.dy);
     for (final point in points.skip(1)) {
-      final p = project(point);
+      final p = _project(point, size);
       path.lineTo(p.dx, p.dy);
     }
-    canvas.saveLayer(Offset.zero & size, Paint());
     canvas.drawPath(
       path,
       Paint()
@@ -268,32 +262,58 @@ class RoutePainter extends CustomPainter {
         ..strokeWidth = 6
         ..strokeJoin = StrokeJoin.round,
     );
-    final current = project(points[(progress * (points.length - 1)).floor()]);
+  }
+
+  @override
+  bool shouldRepaint(covariant RoutePainter oldDelegate) =>
+      !identical(points, oldDelegate.points);
+}
+
+/// The pulse, courier marker and route endpoints, drawn above the route.
+class CourierPainter extends CustomPainter {
+  CourierPainter(this.points, this.marker, this.progress, this.pulse)
+    : super(repaint: pulse);
+  final List<Offset> points;
+  final ui.Image? marker;
+  final double progress;
+  final Animation<double> pulse;
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (points.isEmpty) return;
+    final current = _project(
+      points[(progress * (points.length - 1)).floor()],
+      size,
+    );
     canvas.drawCircle(
       current,
-      18 + pulse * 16,
+      18 + pulse.value * 16,
       Paint()
-        ..color = const Color(0xff195d55).withValues(alpha: .2 * (1 - pulse)),
+        ..color = const Color(
+          0xff195d55,
+        ).withValues(alpha: .2 * (1 - pulse.value)),
     );
-    if (marker != null) {
+    final image = marker;
+    if (image != null) {
       canvas.drawImageRect(
-        marker!,
-        Rect.fromLTWH(
-          0,
-          0,
-          marker!.width.toDouble(),
-          marker!.height.toDouble(),
-        ),
+        image,
+        Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
         Rect.fromCenter(center: current, width: 40, height: 40),
         Paint(),
       );
     }
     for (final point in [points.first, points.last]) {
-      canvas.drawCircle(project(point), 8, Paint()..color = Colors.deepOrange);
+      canvas.drawCircle(
+        _project(point, size),
+        8,
+        Paint()..color = Colors.deepOrange,
+      );
     }
-    canvas.restore();
   }
 
   @override
-  bool shouldRepaint(covariant RoutePainter oldDelegate) => true;
+  bool shouldRepaint(covariant CourierPainter oldDelegate) =>
+      !identical(points, oldDelegate.points) ||
+      marker != oldDelegate.marker ||
+      progress != oldDelegate.progress ||
+      pulse != oldDelegate.pulse;
 }

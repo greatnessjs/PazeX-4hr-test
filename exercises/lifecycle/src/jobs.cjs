@@ -1,33 +1,47 @@
-const db = require('./db.cjs');
-const config = require('./config.cjs');
-const { notify } = require('./notify.cjs');
+const db = require("./db.cjs");
+const { expireInTx } = require("./dispatch.cjs");
+const payments = require("./payments.cjs");
+
+// Every worker runs these jobs. Each one is safe to run concurrently and repeatedly:
+// offer expiry is a conditional transition and payment recovery re-submits idempotent references.
 
 async function expireOffers() {
-  const cutoff = Date.now() - config.offerTtlMs;
-  const stale = await db.all("SELECT * FROM bookings WHERE status = 'offered' AND created_at < ?", cutoff);
-  for (const row of stale) {
-    await db.run("UPDATE bookings SET status = 'expired', updated_at = ? WHERE id = ?", Date.now(), row.id);
-    if (row.driver_id) await db.run("UPDATE drivers SET state = 'available' WHERE id = ?", row.driver_id);
-    await notify(row.rider_id, 'noDrivers', { bookingId: row.id });
+  const now = Date.now();
+  const lapsed = await db.all(
+    "SELECT id FROM bookings WHERE status = 'offered' AND offer_expires_at <= ?",
+    now,
+  );
+  for (const { id } of lapsed) {
+    await db.transaction((tx) => {
+      const row = tx.one("SELECT * FROM bookings WHERE id = ?", id);
+      if (row) expireInTx(tx, { ...row, declined: JSON.parse(row.declined) }, Date.now());
+    });
   }
 }
 
-async function expireIntents() {
-  const cutoff = Date.now() - config.pendingTtlMs;
-  await db.run("UPDATE payment_intents SET state = 'expired', updated_at = ? WHERE state = 'pending' AND created_at < ?",
-    Date.now(), cutoff);
+// Runs a job on its own timer and never overlaps itself, so a slow job (for example payment
+// recovery waiting on a stalled provider) cannot delay another job such as offer expiry.
+function every(ms, name, job) {
+  let running = false;
+  return setInterval(async () => {
+    if (running) return;
+    running = true;
+    try {
+      await job();
+    } catch (error) {
+      console.error(`[jobs] ${name}: ${error.message}`);
+    } finally {
+      running = false;
+    }
+  }, ms);
 }
 
 function schedule() {
-  const tick = async () => {
-    try {
-      await expireOffers();
-      await expireIntents();
-    } catch (error) {
-      console.error('[jobs]', error.message);
-    }
-  };
-  return setInterval(tick, 1000);
+  return [
+    every(200, "expire offers", expireOffers),
+    every(300, "recover payments", payments.recoverPending),
+    every(1000, "refund extra charges", payments.refundExtra),
+  ];
 }
 
-module.exports = { schedule, expireOffers, expireIntents };
+module.exports = { schedule, expireOffers };

@@ -1,0 +1,55 @@
+{
+  "workers": 2,
+  "passed": 0,
+  "total": 8,
+  "results": [
+    {
+      "name": "complete-and-pay",
+      "passed": false,
+      "error": "Expected values to be strictly equal:\n\n502 !== 200\n",
+      "ms": 490
+    },
+    {
+      "name": "cancel-accept",
+      "passed": false,
+      "error": "successful cancellation was revived\n+ actual - expected\n\n+ 'accepted'\n- 'cancelled_by_rider'\n",
+      "ms": 327
+    },
+    {
+      "name": "replacement-expiry",
+      "passed": false,
+      "error": "Expected values to be strictly equal:\n\n2 !== 1\n",
+      "ms": 2404
+    },
+    {
+      "name": "market",
+      "passed": false,
+      "error": "Expected values to be strictly equal:\n+ actual - expected\n\n+ 'no_drivers'\n- 'offered'\n",
+      "ms": 243
+    },
+    {
+      "name": "decline-retry-tip",
+      "passed": false,
+      "error": "Expected values to be strictly equal:\n\n502 !== 402\n",
+      "ms": 498
+    },
+    {
+      "name": "unknown-charge",
+      "passed": false,
+      "error": "expected one net successful charge\n\n2 !== 1\n",
+      "ms": 4731
+    },
+    {
+      "name": "provider-stall-expiry",
+      "passed": false,
+      "error": "Expected values to be strictly equal:\n\n0 !== 1\n",
+      "ms": 9601
+    },
+    {
+      "name": "required-payment-fields",
+      "passed": false,
+      "error": "malformed event marked booking paid\n\n1 !== 0\n",
+      "ms": 1038
+    }
+  ]
+}

@@ -14,7 +14,7 @@ function fare(category, km, toll = 0) {
 }
 
 function toMinor(amount) {
-  return amount * 100;
+  return Math.round(amount * 100);
 }
 
 function driverShare(amountMinor) {

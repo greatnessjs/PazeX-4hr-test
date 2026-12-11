@@ -30,6 +30,22 @@ class _TripControlsState extends State<TripControls> {
     'd7': 'driver-kemi',
     'd8': 'driver-lola',
   };
+
+  /// Fixture rider ids (used for API tokens) and their display labels.
+  static const riders = {
+    'r1': 'Amara',
+    'r2': 'Bayo',
+    'r3': 'Chidi',
+    'r4': 'Dami',
+  };
+
+  /// Provider card fixtures (sent to the API as-is) and their display labels.
+  static const cards = {
+    'tok_ok': 'Card approved',
+    'tok_declined': 'Card declined',
+    'tok_slow': 'Slow response (approved late)',
+    'tok_flaky': 'Provider error, then approved on retry',
+  };
   Map<String, dynamic>? trip;
   String rider = 'r1';
   String card = 'tok_ok';
@@ -61,12 +77,19 @@ class _TripControlsState extends State<TripControls> {
       if (data != null) req.write(jsonEncode(data));
       final response = await req.close().timeout(const Duration(seconds: 20));
       final text = await utf8.decoder.bind(response).join();
-      final decoded = jsonDecode(text);
       if (response.statusCode >= 400) {
+        // Keep the status visible even when the error body is not JSON.
+        Object? decodedError;
+        try {
+          decodedError = jsonDecode(text);
+        } on FormatException {
+          decodedError = null;
+        }
         throw HttpException(
-          'HTTP ${response.statusCode}: ${decoded is Map ? decoded['error'] : text}',
+          'HTTP ${response.statusCode}: ${decodedError is Map ? decodedError['error'] : text}',
         );
       }
+      final decoded = jsonDecode(text);
       if (decoded is! Map<String, dynamic>) {
         throw const FormatException('Expected a JSON object');
       }
@@ -152,9 +175,14 @@ class _TripControlsState extends State<TripControls> {
           const Text('Invented rider and driver accounts · local API'),
           DropdownButtonFormField<String>(
             initialValue: rider,
-            decoration: const InputDecoration(labelText: 'Fixture rider'),
-            items: ['r1', 'r2', 'r3', 'r4']
-                .map((id) => DropdownMenuItem(value: id, child: Text(id)))
+            decoration: const InputDecoration(labelText: 'Rider'),
+            items: riders.entries
+                .map(
+                  (rider) => DropdownMenuItem(
+                    value: rider.key,
+                    child: Text(rider.value),
+                  ),
+                )
                 .toList(),
             onChanged: busy || active
                 ? null
@@ -211,9 +239,14 @@ class _TripControlsState extends State<TripControls> {
           const SizedBox(height: 24),
           DropdownButtonFormField<String>(
             initialValue: card,
-            decoration: const InputDecoration(labelText: 'Provider fixture'),
-            items: ['tok_ok', 'tok_declined', 'tok_slow', 'tok_flaky']
-                .map((id) => DropdownMenuItem(value: id, child: Text(id)))
+            decoration: const InputDecoration(labelText: 'Test card'),
+            items: cards.entries
+                .map(
+                  (card) => DropdownMenuItem(
+                    value: card.key,
+                    child: Text(card.value),
+                  ),
+                )
                 .toList(),
             onChanged: busy ? null : (value) => setState(() => card = value!),
           ),

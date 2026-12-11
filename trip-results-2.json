@@ -1,0 +1,90 @@
+{
+  "workers": 2,
+  "passed": 8,
+  "total": 8,
+  "results": [
+    {
+      "name": "complete-and-pay",
+      "passed": true,
+      "details": {
+        "bookingId": 1,
+        "fareMinor": 103412,
+        "tipMinor": 0,
+        "successfulCharges": 1,
+        "earningMinor": 82730
+      },
+      "ms": 659
+    },
+    {
+      "name": "cancel-accept",
+      "passed": true,
+      "details": {
+        "rounds": 6
+      },
+      "ms": 1286
+    },
+    {
+      "name": "replacement-expiry",
+      "passed": true,
+      "details": {
+        "bookingId": 1,
+        "firstDriver": "d1",
+        "replacementDriver": "d2"
+      },
+      "ms": 2398
+    },
+    {
+      "name": "market",
+      "passed": true,
+      "details": {
+        "bookingId": 1,
+        "driver": "d4"
+      },
+      "ms": 261
+    },
+    {
+      "name": "decline-retry-tip",
+      "passed": true,
+      "details": {
+        "bookingId": 1,
+        "fareMinor": 111700,
+        "tipMinor": 250,
+        "successfulCharges": 1,
+        "earningMinor": 89610
+      },
+      "ms": 649
+    },
+    {
+      "name": "unknown-charge",
+      "passed": true,
+      "details": {
+        "bookingId": 1,
+        "fareMinor": 111700,
+        "tipMinor": 100,
+        "successfulCharges": 1,
+        "earningMinor": 89460
+      },
+      "ms": 4571
+    },
+    {
+      "name": "provider-stall-expiry",
+      "passed": true,
+      "details": {
+        "bookingId": 3,
+        "providerStalled": true,
+        "recoveredPaidTrips": 2
+      },
+      "ms": 10696
+    },
+    {
+      "name": "required-payment-fields",
+      "passed": true,
+      "details": {
+        "bookingId": 1,
+        "missingAmountDidNotSettle": true,
+        "webhookHttp": 400
+      },
+      "ms": 886
+    }
+  ]
+}

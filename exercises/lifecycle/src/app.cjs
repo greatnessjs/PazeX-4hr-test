@@ -28,8 +28,13 @@ const routes = [
   ['POST', /^\/bookings$/, async (req, body) => dispatch.request(await identify(req), body)],
   ['GET', /^\/bookings\/(\d+)$/, async (req, body, id) => {
     const user = await identify(req);
-    const row = await dispatch.booking(id);
+    let row = await dispatch.booking(id);
     if (user.id !== row.rider_id && user.id !== row.driver_id) throw new HttpError(403, 'not a participant');
+    // Never report a lapsed offer as live, even if no expiry job has run since its deadline.
+    if (row.status === 'offered' && row.offer_expires_at <= Date.now()) {
+      await dispatch.expireIfLapsed(id);
+      row = await dispatch.booking(id);
+    }
     return dispatch.view(row);
   }],
   ['POST', /^\/bookings\/(\d+)\/accept$/, async (req, body, id) => dispatch.accept(await identify(req), id)],
